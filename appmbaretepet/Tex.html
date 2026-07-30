@@ -1,0 +1,1501 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>MbaretePet - Nutrición Personalizada</title>
+
+    <!-- CONFIGURACIÓN PWA PARA IOS Y ANDROID -->
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#3e6b36">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="MbaretePet">
+    <link rel="apple-touch-icon" href="logo.png">
+
+    <!-- Fuentes Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+    
+    <!-- SDK de Firebase para Sincronización Nube Multidispositivo -->
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+
+    <style>
+        :root {
+            --green-leaf: #3e6b36;
+            --blue-accent: #1e5292;
+            --orange-pet: #d97736;
+            --dark-gray: #2c3539;
+            --light-bg: #f2f5f3;
+            --card-bg: #ffffff;
+            --light-blue: #e8f0f8;
+            --light-orange: #fdf2e9;
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            margin: 0;
+            padding: 0;
+            font-family: 'Poppins', 'Segoe UI', sans-serif;
+            background-color: var(--light-bg);
+            color: var(--dark-gray);
+            -webkit-user-select: none;
+            user-select: none;
+            overflow-x: hidden;
+        }
+
+        .app-wrapper {
+            min-height: 100vh;
+            width: 100vw;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            background-color: var(--light-bg);
+        }
+
+        .container {
+            position: relative;
+            width: 100%;
+            max-width: 800px;
+            min-height: 100vh;
+            background: var(--card-bg);
+            box-shadow: 0 0 40px rgba(0,0,0,0.1);
+            padding: 25px;
+            display: flex;
+            flex-direction: column;
+            border-top: 8px solid var(--green-leaf);
+            border-bottom: 8px solid var(--blue-accent);
+        }
+
+        @media (min-width: 801px) {
+            .container {
+                min-height: auto;
+                margin: 20px 0;
+                border-radius: 20px;
+            }
+        }
+
+        /* MARCA DE AGUA */
+        .container::before {
+            content: "";
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 380px;
+            height: 380px;
+            background-image: url('logo.png');
+            background-repeat: no-repeat;
+            background-position: center;
+            background-size: contain;
+            opacity: 0.06;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        #portada, #authSection, #sistema, #historialSection, #guiaAlimentosSection {
+            position: relative;
+            z-index: 1;
+            width: 100%;
+        }
+
+        /* MENÚ SUPERIOR */
+        .top-menu-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            position: relative;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .header-logo-link {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            text-decoration: none;
+            cursor: pointer;
+            transition: opacity 0.2s ease, transform 0.2s ease;
+        }
+
+        .header-logo-link:hover {
+            opacity: 0.85;
+            transform: scale(1.02);
+        }
+
+        .header-logo-img {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            object-fit: contain;
+            background: #fff;
+            border: 2px solid var(--green-leaf);
+        }
+
+        .header-logo-text {
+            font-family: 'Fredoka', cursive;
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--blue-accent);
+        }
+
+        .menu-dots-btn {
+            background: none;
+            border: none;
+            font-size: 28px;
+            cursor: pointer;
+            color: var(--dark-gray);
+            padding: 0 10px;
+        }
+
+        .dropdown-menu {
+            display: none;
+            position: absolute;
+            top: 50px;
+            right: 0;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+            border: 1px solid #e2e8f0;
+            z-index: 100;
+            overflow: hidden;
+            min-width: 200px;
+        }
+
+        .dropdown-menu button {
+            width: 100%;
+            text-align: left;
+            padding: 12px 16px;
+            border: none;
+            background: none;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            color: var(--dark-gray);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .dropdown-menu button:hover {
+            background-color: var(--light-blue);
+        }
+
+        /* TÍTULOS Y BOTONES */
+        .dynamic-title {
+            font-family: 'Fredoka', cursive;
+            font-size: 34px;
+            font-weight: 700;
+            text-align: center;
+            margin: 0 0 8px 0;
+            letter-spacing: 1px;
+            background: linear-gradient(135deg, var(--blue-accent) 0%, var(--green-leaf) 50%, var(--orange-pet) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-transform: uppercase;
+        }
+
+        #portada {
+            text-align: center;
+            padding: 20px 0;
+            animation: fadeIn 0.4s ease-in-out;
+        }
+
+        .portada-logo-img {
+            width: 220px;
+            height: 220px;
+            object-fit: contain;
+            margin: 10px auto 20px auto;
+            display: block;
+            filter: drop-shadow(0px 8px 12px rgba(0,0,0,0.12));
+            transition: transform 0.3s ease;
+        }
+
+        .portada-logo-img:hover {
+            transform: scale(1.03);
+        }
+
+        .portada-subtitle {
+            font-size: 15px;
+            color: var(--dark-gray);
+            margin-bottom: 30px;
+            line-height: 1.5;
+            font-weight: 600;
+        }
+
+        .btn-ingresar {
+            background: linear-gradient(135deg, var(--blue-accent), #153c6c);
+            color: white;
+            border: none;
+            padding: 16px 32px;
+            font-size: 17px;
+            font-family: 'Fredoka', sans-serif;
+            font-weight: 600;
+            border-radius: 30px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            width: 100%;
+            max-width: 320px;
+            box-shadow: 0 5px 15px rgba(30, 82, 146, 0.35);
+        }
+
+        /* AUTENTICACIÓN */
+        #authSection {
+            display: none;
+            animation: fadeIn 0.4s ease-in-out;
+        }
+
+        .auth-toggle {
+            display: flex;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #e2e8f0;
+        }
+
+        .auth-toggle button {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            background: none;
+            font-weight: bold;
+            font-size: 14px;
+            cursor: pointer;
+            color: #64748b;
+        }
+
+        .auth-toggle button.active {
+            color: var(--blue-accent);
+            border-bottom: 3px solid var(--blue-accent);
+        }
+
+        .password-wrapper {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .password-wrapper input {
+            padding-right: 45px;
+        }
+
+        .toggle-password-btn {
+            position: absolute;
+            right: 10px;
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 18px;
+            color: #64748b;
+            padding: 5px;
+        }
+
+        .forgot-link {
+            display: block;
+            text-align: right;
+            font-size: 12px;
+            color: var(--blue-accent);
+            margin-top: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            text-decoration: underline;
+        }
+
+        #sistema, #historialSection, #guiaAlimentosSection {
+            display: none;
+            animation: fadeIn 0.4s ease-in-out;
+        }
+
+        .header {
+            text-align: center;
+            border-bottom: 2px dashed var(--orange-pet);
+            padding-bottom: 15px;
+            margin-bottom: 25px;
+        }
+
+        .header p {
+            font-size: 13px;
+            color: var(--green-leaf);
+            margin: 0;
+            font-weight: 700;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        @media (max-width: 500px) {
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .form-group {
+            margin-bottom: 12px;
+        }
+
+        .full-width {
+            grid-column: 1 / -1;
+        }
+
+        label {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 5px;
+            color: var(--dark-gray);
+        }
+
+        input, select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid var(--blue-accent);
+            border-radius: 10px;
+            font-size: 14px;
+            font-family: 'Poppins', sans-serif;
+            box-sizing: border-box;
+            background-color: rgba(255, 255, 255, 0.95);
+        }
+
+        input:focus, select:focus {
+            border-color: var(--green-leaf);
+            background-color: #fff;
+            outline: none;
+        }
+
+        .actions-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        button.btn-calcular {
+            flex: 2;
+            background: linear-gradient(135deg, var(--green-leaf), #2d5027);
+            color: white;
+            border: none;
+            padding: 14px;
+            font-size: 16px;
+            font-family: 'Fredoka', sans-serif;
+            font-weight: 600;
+            border-radius: 10px;
+            cursor: pointer;
+        }
+
+        button.btn-limpiar {
+            flex: 1;
+            background-color: var(--orange-pet);
+            color: white;
+            border: none;
+            padding: 14px;
+            font-size: 14px;
+            font-family: 'Fredoka', sans-serif;
+            font-weight: 600;
+            border-radius: 10px;
+            cursor: pointer;
+        }
+
+        /* TARJETA RESULTADO */
+        .result-card {
+            margin-top: 10px;
+            border: 2px solid var(--green-leaf);
+            border-radius: 14px;
+            padding: 20px;
+            background-color: rgba(234, 242, 235, 0.96);
+            display: none;
+            animation: slideUp 0.3s ease-out;
+        }
+
+        .pet-header-profile {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 15px;
+            border-bottom: 2px solid var(--orange-pet);
+            padding-bottom: 10px;
+        }
+
+        .pet-avatar {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 3px solid var(--blue-accent);
+            background-color: #fff;
+        }
+
+        .result-title {
+            font-family: 'Fredoka', sans-serif;
+            font-size: 18px;
+            color: var(--blue-accent);
+            margin: 0;
+        }
+
+        .result-item {
+            font-size: 13px;
+            margin-bottom: 6px;
+        }
+
+        .chart-container {
+            margin: 15px 0;
+        }
+
+        .chart-bar {
+            display: flex;
+            height: 24px;
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+        .bar-meat {
+            background-color: var(--green-leaf);
+            color: white;
+            font-size: 11px;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .bar-veg {
+            background-color: var(--orange-pet);
+            color: white;
+            font-size: 11px;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .total-box {
+            background-color: var(--light-blue);
+            padding: 12px;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 700;
+            text-align: center;
+            margin: 12px 0;
+            border: 2px solid var(--blue-accent);
+            color: var(--blue-accent);
+        }
+
+        .cost-box {
+            background-color: var(--light-orange);
+            padding: 10px;
+            border-radius: 8px;
+            border: 1px solid var(--orange-pet);
+            font-size: 12px;
+            margin-bottom: 12px;
+            text-align: center;
+        }
+
+        .btn-export {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+
+        .btn-ws {
+            flex: 1;
+            background-color: #25D366;
+            color: white;
+            border: none;
+            padding: 12px;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 13px;
+        }
+
+        .btn-pdf {
+            flex: 1;
+            background-color: var(--blue-accent);
+            color: white;
+            border: none;
+            padding: 12px;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 13px;
+        }
+
+        .btn-nuevo-calc {
+            width: 100%;
+            background-color: var(--green-leaf);
+            color: white;
+            border: none;
+            padding: 12px;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 13px;
+            margin-top: 10px;
+        }
+
+        /* HISTORIAL */
+        .history-card {
+            background: white;
+            border: 1px solid #e2e8f0;
+            border-left: 6px solid var(--green-leaf);
+            border-radius: 12px;
+            padding: 14px 16px;
+            margin-bottom: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .history-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+        }
+
+        .history-thumb {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 2px solid var(--orange-pet);
+        }
+
+        .history-info {
+            flex: 1;
+        }
+
+        .history-card h4 {
+            margin: 0 0 4px 0;
+            color: var(--blue-accent);
+            font-family: 'Fredoka', sans-serif;
+            font-size: 15px;
+        }
+
+        .history-date {
+            font-size: 11px;
+            color: #94a3b8;
+            float: right;
+        }
+
+        /* SECCIÓN ALIMENTOS BUENOS Y MALOS */
+        .food-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        @media (max-width: 600px) {
+            .food-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .food-box {
+            padding: 15px;
+            border-radius: 12px;
+            border: 2px solid;
+        }
+
+        .food-box.good {
+            background-color: #f0fdf4;
+            border-color: #22c55e;
+        }
+
+        .food-box.bad {
+            background-color: #fef2f2;
+            border-color: #ef4444;
+        }
+
+        .food-box h3 {
+            font-family: 'Fredoka', sans-serif;
+            margin-top: 0;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 18px;
+        }
+
+        .food-box.good h3 { color: #15803d; }
+        .food-box.bad h3 { color: #b91c1c; }
+
+        .food-box ul {
+            margin: 0;
+            padding-left: 20px;
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        /* OVERLAY FEEDBACK LOGIN */
+        .login-feedback-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background-color: rgba(0, 0, 0, 0.7);
+            z-index: 9999;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .feedback-card {
+            background: white;
+            padding: 30px;
+            border-radius: 20px;
+            text-align: center;
+            max-width: 320px;
+            width: 85%;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            animation: popIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .feedback-avatar {
+            width: 130px;
+            height: 130px;
+            border-radius: 50%;
+            object-fit: cover;
+            margin: 0 auto 15px auto;
+            display: block;
+            border: 4px solid var(--green-leaf);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+
+        .feedback-avatar.error {
+            border-color: #e11d48;
+            animation: shake 0.5s ease-in-out;
+        }
+
+        .feedback-avatar.success {
+            animation: tailWag 0.6s ease-in-out infinite alternate;
+        }
+
+        .feedback-title {
+            font-family: 'Fredoka', sans-serif;
+            font-size: 20px;
+            margin: 10px 0 5px 0;
+        }
+
+        .feedback-msg {
+            font-size: 13px;
+            color: #64748b;
+            margin: 0;
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0.5); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        @keyframes tailWag {
+            0% { transform: rotate(-5deg) scale(1); }
+            100% { transform: rotate(5deg) scale(1.05); }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-8px); }
+            40%, 80% { transform: translateX(8px); }
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.98); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-wrapper">
+    <div class="container">
+        
+        <!-- BARRA SUPERIOR -->
+        <div id="topMenuBar" class="top-menu-bar" style="display: none;">
+            <a href="javascript:void(0)" class="header-logo-link" onclick="mostrarFormularioCalculadora()" title="Volver al inicio">
+                <img src="logo.png" alt="MbaretePet Logo" class="header-logo-img">
+                <span class="header-logo-text">MbaretePet</span>
+            </a>
+            <div style="display: flex; align-items: center; gap: 10px;">
+                <span id="userGreeting" style="font-size: 13px; font-weight: bold; color: var(--green-leaf);">👤 Hola, Usuario</span>
+                <button class="menu-dots-btn" onclick="toggleMenu()">⋮</button>
+            </div>
+            <div id="dropdownMenu" class="dropdown-menu">
+                <button onclick="mostrarFormularioCalculadora()">🧮 Calculadora</button>
+                <button onclick="verGuiaAlimentos()">🥦 Alimentos Aprobados/Prohibidos</button>
+                <button onclick="verHistorial()">📜 Historial de Planes</button>
+                <button onclick="cerrarSesion()" style="color: #e11d48;">🚪 Cerrar Sesión</button>
+            </div>
+        </div>
+
+        <!-- 1. PANTALLA DE PORTADA -->
+        <div id="portada">
+            <img src="logo.png" alt="Logo MbaretePet" class="portada-logo-img">
+            <h1 class="dynamic-title">MbaretePet</h1>
+            <p class="portada-subtitle">Sistema Inteligente de Nutrición Personalizada<br><strong>Universidad Iberoamericana</strong></p>
+            <button class="btn-ingresar" onclick="mostrarAuth()">INGRESAR AL SISTEMA</button>
+        </div>
+
+        <!-- 2. INICIO DE SESIÓN Y REGISTRO -->
+        <div id="authSection">
+            <div class="header">
+                <h1 class="dynamic-title" style="font-size: 24px;">MBARETE-PET</h1>
+                <p id="authSubTitle">Acceso de Usuario</p>
+            </div>
+
+            <div class="auth-toggle" id="authTabs">
+                <button id="tabLogin" class="active" onclick="switchAuthTab('login')">Iniciar Sesión</button>
+                <button id="tabRegister" onclick="switchAuthTab('register')">Registrarse</button>
+            </div>
+
+            <!-- FORMULARIO LOGIN -->
+            <form id="formLogin" onsubmit="event.preventDefault(); procesarLogin();">
+                <div class="form-group">
+                    <label for="loginEmail">Correo Electrónico:</label>
+                    <input type="email" id="loginEmail" required placeholder="tu@email.com">
+                </div>
+                <div class="form-group">
+                    <label for="loginPass">Contraseña:</label>
+                    <div class="password-wrapper">
+                        <input type="password" id="loginPass" required placeholder="••••••••">
+                        <button type="button" class="toggle-password-btn" onclick="togglePasswordVisibility('loginPass', this)">👁️</button>
+                    </div>
+                    <span class="forgot-link" onclick="switchAuthTab('forgot')">¿Olvidaste tu contraseña?</span>
+                </div>
+                <button type="submit" class="btn-ingresar" style="width: 100%; margin-top: 10px;">Ingresar</button>
+            </form>
+
+            <!-- FORMULARIO REGISTRO -->
+            <form id="formRegister" style="display: none;" onsubmit="event.preventDefault(); procesarRegistro();">
+                <div class="form-group">
+                    <label for="regNombre">Nombre Completo:</label>
+                    <input type="text" id="regNombre" required placeholder="Ej: María González">
+                </div>
+                <div class="form-group">
+                    <label for="regEmail">Correo Electrónico:</label>
+                    <input type="email" id="regEmail" required placeholder="tu@email.com">
+                </div>
+                <div class="form-group">
+                    <label for="regPass">Contraseña:</label>
+                    <div class="password-wrapper">
+                        <input type="password" id="regPass" required placeholder="Mínimo 6 caracteres">
+                        <button type="button" class="toggle-password-btn" onclick="togglePasswordVisibility('regPass', this)">👁️</button>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="regSecret">Palabra Clave (para recuperar contraseña):</label>
+                    <input type="text" id="regSecret" required placeholder="Ej: Nombre de tu primera mascota">
+                </div>
+                <button type="submit" class="btn-ingresar" style="width: 100%; margin-top: 10px; background: linear-gradient(135deg, var(--green-leaf), #2d5027);">Crear Cuenta</button>
+            </form>
+
+            <!-- FORMULARIO RECUPERAR CONTRASEÑA -->
+            <form id="formForgot" style="display: none;" onsubmit="event.preventDefault(); procesarRecuperacion();">
+                <div class="form-group">
+                    <label for="forgotEmail">Correo Electrónico Registrado:</label>
+                    <input type="email" id="forgotEmail" required placeholder="tu@email.com">
+                </div>
+                <div class="form-group">
+                    <label for="forgotSecret">Palabra Clave Secreta:</label>
+                    <input type="text" id="forgotSecret" required placeholder="Tu palabra clave ingresada en el registro">
+                </div>
+                <div class="form-group">
+                    <label for="forgotNewPass">Nueva Contraseña:</label>
+                    <div class="password-wrapper">
+                        <input type="password" id="forgotNewPass" required placeholder="Ingresa tu nueva contraseña">
+                        <button type="button" class="toggle-password-btn" onclick="togglePasswordVisibility('forgotNewPass', this)">👁️</button>
+                    </div>
+                </div>
+                <button type="submit" class="btn-ingresar" style="width: 100%; margin-top: 10px; background: var(--orange-pet);">Cambiar Contraseña</button>
+                <span class="forgot-link" style="text-align: center; margin-top: 15px;" onclick="switchAuthTab('login')">Volver al inicio de sesión</span>
+            </form>
+        </div>
+
+        <!-- 3. PANTALLA SISTEMA / CALCULADORA -->
+        <div id="sistema">
+            <div class="header">
+                <h1 class="dynamic-title" style="font-size: 26px;">🐾 MBARETE-PET 🐾</h1>
+                <p>Calculadora de Ración BARF</p>
+            </div>
+
+            <form id="nutricionForm" onsubmit="event.preventDefault();">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="nombre">Nombre de la mascota:</label>
+                        <input type="text" id="nombre" placeholder="Ej: Iker">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="tipoMascota">Tipo de Mascota:</label>
+                        <select id="tipoMascota" onchange="ajustarEspeciePlaceholder()">
+                            <option value="Perro" selected>🐶 Perro</option>
+                            <option value="Gato">🐱 Gato</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="especie">Raza:</label>
+                        <input type="text" id="especie" placeholder="Ej: Golden Retriever">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="etapa">Etapa de Vida:</label>
+                        <select id="etapa">
+                            <option value="Cachorro">Cachorro / Joven</option>
+                            <option value="Adulto" selected>Adulto Sano</option>
+                            <option value="Senior">Senior / Sobrepeso</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="edad">Edad (años):</label>
+                        <input type="number" id="edad" step="0.1" min="0" placeholder="Ej: 3">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="peso">Peso (kg):</label>
+                        <input type="number" id="peso" step="0.1" min="0.1" placeholder="Ej: 22.5">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="actividad">Actividad física:</label>
+                        <select id="actividad">
+                            <option value="Alta">Alta (Muy activo)</option>
+                            <option value="Moderada" selected>Moderada (Normal)</option>
+                            <option value="Baja">Baja (Sedentario)</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="frecuencia">Tomas al día:</label>
+                        <select id="frecuencia">
+                            <option value="2" selected>2 Comidas al día</option>
+                            <option value="3">3 Comidas al día</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group full-width">
+                        <label for="foto">Foto de la Mascota (Opcional):</label>
+                        <input type="file" id="foto" accept="image/*" onchange="cargarFoto(event)">
+                    </div>
+                </div>
+
+                <div class="actions-group">
+                    <button type="button" class="btn-calcular" onclick="calcularNutricion()">Generar Plan</button>
+                    <button type="button" class="btn-limpiar" onclick="limpiarFormulario()">Borrar</button>
+                </div>
+            </form>
+
+            <div id="resultadoCard" class="result-card">
+                <div class="pet-header-profile">
+                    <img id="resFotoDisplay" src="" class="pet-avatar" alt="Foto Mascota">
+                    <div>
+                        <h3 class="result-title" id="resNombreTitle">PLAN PARA IKER</h3>
+                        <div style="font-size: 12px; color: var(--dark-gray);" id="resSubTitle">Perro • Adulto</div>
+                    </div>
+                </div>
+                
+                <div class="result-item"><strong>• Raza:</strong> <span id="resEspecie"></span></div>
+                <div class="result-item"><strong>• Edad & Peso:</strong> <span id="resEdad"></span> años | <span id="resPeso"></span> kg</div>
+                <div class="result-item"><strong>• Nivel de Actividad:</strong> <span id="resActividad"></span></div>
+                
+                <div class="total-box">
+                    👉 PORCIÓN DIARIA RECOMENDADA: <br>
+                    <span id="resPorcion" style="font-size: 20px;"></span> g/día 
+                    <div style="font-size: 12px; color: #555; margin-top: 3px;" id="resPorToma"></div>
+                </div>
+
+                <div class="chart-container">
+                    <div style="font-size: 12px; font-weight: bold; margin-bottom: 4px;">Distribución Nutricional BARF:</div>
+                    <div class="chart-bar">
+                        <div id="barCarnico" class="bar-meat">Cárnico</div>
+                        <div id="barVegetal" class="bar-veg">Veg</div>
+                    </div>
+                </div>
+
+                <div class="result-item">• 🥩 Componente Cárnico: <strong id="resProteina" style="color: var(--green-leaf);"></strong> g</div>
+                <div class="result-item">• 🥦 Componente Vegetal/Complementos: <strong id="resVegetales" style="color: var(--orange-pet);"></strong> g</div>
+                
+                <div class="cost-box">
+                    💡 <strong>Estimación de Inversión Nutricional:</strong><br>
+                    Costo Diario Aprox: <strong id="costoDiario"></strong> PYG | Mensual: <strong id="costoMensual"></strong> PYG
+                </div>
+
+                <div class="btn-export">
+                    <button class="btn-ws" onclick="enviarWhatsApp()">📲 Enviar por WhatsApp</button>
+                    <button class="btn-pdf" onclick="window.print()">🖨️ Imprimir / PDF</button>
+                </div>
+                
+                <button id="btnVolverCalcular" class="btn-nuevo-calc" style="display: none;" onclick="mostrarFormularioCalculadora()">➕ Calcular Nueva Mascota</button>
+            </div>
+        </div>
+
+        <!-- 4. GUÍA DE ALIMENTOS PERMITIDOS Y PROHIBIDOS -->
+        <div id="guiaAlimentosSection">
+            <div class="header">
+                <h1 class="dynamic-title" style="font-size: 24px;">🥦 GUÍA DE ALIMENTACIÓN</h1>
+                <p>Alimentos Aptos y Peligrosos para Dietas BARF</p>
+            </div>
+
+            <div class="food-grid">
+                <div class="food-box good">
+                    <h3>✅ Alimentos Saludables</h3>
+                    <ul>
+                        <li><strong>Carnes:</strong> Pollo, Pavo, Res, Cerdo magro, Cordero (siempre frescas).</li>
+                        <li><strong>Huesos Carnosos:</strong> Cuellos, alas, carcasa de pollo (NUNCA cocidos).</li>
+                        <li><strong>Vísceras:</strong> Hígado (max 5%), corazón, molleja, riñón.</li>
+                        <li><strong>Verduras:</strong> Zanahoria, calabacín, espinaca, calabaza, brócoli (al vapor).</li>
+                        <li><strong>Frutas:</strong> Manzana (sin semillas), arándanos, pera, plátano (con moderación).</li>
+                        <li><strong>Complementos:</strong> Aceite de pescado, huevo crudo/cocido con cáscara molida, yogur natural sin azúcar.</li>
+                    </ul>
+                </div>
+
+                <div class="food-box bad">
+                    <h3>❌ Alimentos Prohibidos</h3>
+                    <ul>
+                        <li><strong>Tóxicos Graves:</strong> Cebolla, ajo, puerro, cebollín (destruyen glóbulos rojos).</li>
+                        <li><strong>Frutas Peligrosas:</strong> Uvas, pasas (falla renal aguda) y aguacate.</li>
+                        <li><strong>Dulces & Estimulantes:</strong> Chocolate, café, té, xilitol (endulzante tóxico).</li>
+                        <li><strong>Huesos Cocidos:</strong> Jamás dar huesos cocidos (se astillan y perforan).</li>
+                        <li><strong>Otros:</strong> Alcohol, nueces de macadamia, masa de pan cruda con levadura.</li>
+                    </ul>
+                </div>
+            </div>
+
+            <button class="btn-ingresar" style="width: 100%; margin-top: 20px;" onclick="mostrarFormularioCalculadora()">Volver a la Calculadora</button>
+        </div>
+
+        <!-- 5. PANTALLA HISTORIAL -->
+        <div id="historialSection">
+            <div class="header">
+                <h1 class="dynamic-title" style="font-size: 24px;">📜 HISTORIAL</h1>
+                <p>Haz clic en cualquier registro para ver únicamente su ficha técnica</p>
+            </div>
+            <div id="listaHistorial"></div>
+            <button class="btn-limpiar" style="width: 100%; margin-top: 15px;" onclick="limpiarHistorial()">Vaciar Historial</button>
+        </div>
+
+    </div>
+</div>
+
+<!-- OVERLAY PARA ANIMACIÓN DE INICIO DE SESIÓN -->
+<div id="loginFeedbackOverlay" class="login-feedback-overlay">
+    <div class="feedback-card">
+        <img id="feedbackImg" class="feedback-avatar" src="" alt="Animación Estado">
+        <h3 id="feedbackTitle" class="feedback-title"></h3>
+        <p id="feedbackMsg" class="feedback-msg"></p>
+    </div>
+</div>
+
+<script>
+    // -------------------------------------------------------------
+    // CONFIGURACIÓN DE FIREBASE (Servidor en la nube multidispositivo)
+    // -------------------------------------------------------------
+    const firebaseConfig = {
+        apiKey: "TU_API_KEY",
+        authDomain: "tu-proyecto.firebaseapp.com",
+        projectId: "tu-proyecto-id",
+        storageBucket: "tu-proyecto.appspot.com",
+        messagingSenderId: "1234567890",
+        appId: "1:1234567890:web:abcdef123456"
+    };
+
+    let db = null;
+    let firebaseActivo = false;
+
+    try {
+        if (firebaseConfig.apiKey !== "TU_API_KEY") {
+            firebase.initializeApp(firebaseConfig);
+            db = firebase.firestore();
+            firebaseActivo = true;
+        }
+    } catch(e) {
+        console.warn("Firebase no está configurado aún. Operando en modo local.");
+    }
+
+    // Imágenes por defecto
+    const IMG_DOG_DEFAULT = "logo.png";
+    const IMG_CAT_DEFAULT = "logo.png";
+
+    const ANIM_HAPPY_DOG = "logo.png";
+    const ANIM_ANGRY_CAT = "https://images.unsplash.com/photo-1573865526739-10659fec78a5?w=400";
+
+    let fotoCargadaURL = null;
+    let usuarioActual = null;
+
+    window.onload = function() {
+        let sesionGuardada = localStorage.getItem('mbarete_sesion');
+        if (sesionGuardada) {
+            usuarioActual = JSON.parse(sesionGuardada);
+            iniciarVistaSistema();
+        }
+    };
+
+    function mostrarFeedbackLogin(esCorrecto, callback) {
+        let overlay = document.getElementById('loginFeedbackOverlay');
+        let img = document.getElementById('feedbackImg');
+        let title = document.getElementById('feedbackTitle');
+        let msg = document.getElementById('feedbackMsg');
+
+        overlay.style.display = 'flex';
+
+        if (esCorrecto) {
+            img.src = ANIM_HAPPY_DOG;
+            img.className = "feedback-avatar success";
+            title.innerText = "¡Bienvenido de nuevo! 🐶";
+            title.style.color = "var(--green-leaf)";
+            msg.innerText = "Datos correctos. Accediendo al sistema...";
+        } else {
+            img.src = ANIM_ANGRY_CAT;
+            img.className = "feedback-avatar error";
+            title.innerText = "¡Acceso Denegado! 😿";
+            title.style.color = "#e11d48";
+            msg.innerText = "Correo o contraseña incorrectos. Inténtalo otra vez.";
+        }
+
+        setTimeout(() => {
+            overlay.style.display = 'none';
+            if (callback) callback();
+        }, 2200);
+    }
+
+    function togglePasswordVisibility(inputId, btn) {
+        let input = document.getElementById(inputId);
+        if (input.type === "password") {
+            input.type = "text";
+            btn.innerText = "🙈";
+        } else {
+            input.type = "password";
+            btn.innerText = "👁️";
+        }
+    }
+
+    function toggleMenu() {
+        let menu = document.getElementById('dropdownMenu');
+        menu.style.display = menu.style.display === 'block' ? 'none' : 'block';
+    }
+
+    document.addEventListener('click', function(e) {
+        let menu = document.getElementById('dropdownMenu');
+        let btn = document.querySelector('.menu-dots-btn');
+        if (menu && btn && !btn.contains(e.target) && !menu.contains(e.target)) {
+            menu.style.display = 'none';
+        }
+    });
+
+    function mostrarAuth() {
+        document.getElementById('portada').style.display = 'none';
+        document.getElementById('authSection').style.display = 'block';
+    }
+
+    function switchAuthTab(tab) {
+        let tabs = document.getElementById('authTabs');
+        let formLogin = document.getElementById('formLogin');
+        let formRegister = document.getElementById('formRegister');
+        let formForgot = document.getElementById('formForgot');
+        let subTitle = document.getElementById('authSubTitle');
+
+        if(tab === 'login') {
+            tabs.style.display = 'flex';
+            document.getElementById('tabLogin').className = 'active';
+            document.getElementById('tabRegister').className = '';
+            formLogin.style.display = 'block';
+            formRegister.style.display = 'none';
+            formForgot.style.display = 'none';
+            subTitle.innerText = "Acceso de Usuario";
+        } else if(tab === 'register') {
+            tabs.style.display = 'flex';
+            document.getElementById('tabRegister').className = 'active';
+            document.getElementById('tabLogin').className = '';
+            formRegister.style.display = 'block';
+            formLogin.style.display = 'none';
+            formForgot.style.display = 'none';
+            subTitle.innerText = "Registro de Nuevo Usuario";
+        } else if(tab === 'forgot') {
+            tabs.style.display = 'none';
+            formLogin.style.display = 'none';
+            formRegister.style.display = 'none';
+            formForgot.style.display = 'block';
+            subTitle.innerText = "Recuperar Contraseña";
+        }
+    }
+
+    async function procesarRegistro() {
+        let nombre = document.getElementById('regNombre').value.trim();
+        let email = document.getElementById('regEmail').value.trim().toLowerCase();
+        let pass = document.getElementById('regPass').value;
+        let secret = document.getElementById('regSecret').value.trim().toLowerCase();
+
+        let nuevoUsuario = { nombre, email, pass, secret };
+
+        if (firebaseActivo) {
+            let docRef = db.collection("usuarios").doc(email);
+            let doc = await docRef.get();
+            if (doc.exists) {
+                alert("Este correo ya está registrado en el servidor. Por favor inicia sesión.");
+                return;
+            }
+            await docRef.set(nuevoUsuario);
+        } else {
+            let usuarios = JSON.parse(localStorage.getItem('mbarete_usuarios') || '[]');
+            if (usuarios.find(u => u.email === email)) {
+                alert("Este correo ya está registrado. Por favor inicia sesión.");
+                return;
+            }
+            usuarios.push(nuevoUsuario);
+            localStorage.setItem('mbarete_usuarios', JSON.stringify(usuarios));
+        }
+
+        alert("¡Registro exitoso! Ya puedes iniciar sesión desde cualquier dispositivo.");
+        switchAuthTab('login');
+    }
+
+    async function procesarLogin() {
+        let email = document.getElementById('loginEmail').value.trim().toLowerCase();
+        let pass = document.getElementById('loginPass').value;
+        let usuarioValido = null;
+
+        if (firebaseActivo) {
+            try {
+                let doc = await db.collection("usuarios").doc(email).get();
+                if (doc.exists && doc.data().pass === pass) {
+                    usuarioValido = doc.data();
+                }
+            } catch(e) {
+                console.error("Error al autenticar en la nube", e);
+            }
+        } else {
+            let usuarios = JSON.parse(localStorage.getItem('mbarete_usuarios') || '[]');
+            usuarioValido = usuarios.find(u => u.email === email && u.pass === pass);
+        }
+
+        if (!usuarioValido) {
+            mostrarFeedbackLogin(false);
+            return;
+        }
+
+        usuarioActual = usuarioValido;
+        localStorage.setItem('mbarete_sesion', JSON.stringify(usuarioValido));
+
+        mostrarFeedbackLogin(true, function() {
+            iniciarVistaSistema();
+        });
+    }
+
+    async function procesarRecuperacion() {
+        let email = document.getElementById('forgotEmail').value.trim().toLowerCase();
+        let secret = document.getElementById('forgotSecret').value.trim().toLowerCase();
+        let newPass = document.getElementById('forgotNewPass').value;
+
+        if (!email || !secret || !newPass) {
+            alert("Por favor completa todos los campos.");
+            return;
+        }
+
+        if (firebaseActivo) {
+            let docRef = db.collection("usuarios").doc(email);
+            let doc = await docRef.get();
+            if (!doc.exists || doc.data().secret.toLowerCase() !== secret) {
+                alert("El correo o la palabra clave no coinciden.");
+                return;
+            }
+            await docRef.update({ pass: newPass });
+        } else {
+            let usuarios = JSON.parse(localStorage.getItem('mbarete_usuarios') || '[]');
+            let idx = usuarios.findIndex(u => u.email === email && u.secret.toLowerCase() === secret);
+            if (idx === -1) {
+                alert("El correo o la palabra clave no coinciden.");
+                return;
+            }
+            usuarios[idx].pass = newPass;
+            localStorage.setItem('mbarete_usuarios', JSON.stringify(usuarios));
+        }
+
+        alert("¡Tu contraseña ha sido restablecida con éxito! Inicia sesión ahora.");
+        document.getElementById('formForgot').reset();
+        switchAuthTab('login');
+    }
+
+    function iniciarVistaSistema() {
+        document.getElementById('portada').style.display = 'none';
+        document.getElementById('authSection').style.display = 'none';
+        document.getElementById('topMenuBar').style.display = 'flex';
+        document.getElementById('userGreeting').innerText = "👤 Hola, " + usuarioActual.nombre;
+        mostrarFormularioCalculadora();
+    }
+
+    function cerrarSesion() {
+        localStorage.removeItem('mbarete_sesion');
+        usuarioActual = null;
+
+        limpiarFormulario();
+        document.getElementById('formLogin').reset();
+        document.getElementById('formRegister').reset();
+        document.getElementById('formForgot').reset();
+
+        document.getElementById('topMenuBar').style.display = 'none';
+        document.getElementById('sistema').style.display = 'none';
+        document.getElementById('historialSection').style.display = 'none';
+        document.getElementById('guiaAlimentosSection').style.display = 'none';
+        document.getElementById('portada').style.display = 'block';
+
+        let menu = document.getElementById('dropdownMenu');
+        if(menu) menu.style.display = 'none';
+    }
+
+    function mostrarFormularioCalculadora() {
+        document.getElementById('sistema').style.display = 'block';
+        document.getElementById('nutricionForm').style.display = 'block';
+        document.getElementById('historialSection').style.display = 'none';
+        document.getElementById('guiaAlimentosSection').style.display = 'none';
+        document.getElementById('btnVolverCalcular').style.display = 'none';
+        
+        let menu = document.getElementById('dropdownMenu');
+        if(menu) menu.style.display = 'none';
+    }
+
+    function verGuiaAlimentos() {
+        document.getElementById('sistema').style.display = 'none';
+        document.getElementById('historialSection').style.display = 'none';
+        document.getElementById('guiaAlimentosSection').style.display = 'block';
+
+        let menu = document.getElementById('dropdownMenu');
+        if(menu) menu.style.display = 'none';
+    }
+
+    function verHistorial() {
+        document.getElementById('sistema').style.display = 'none';
+        document.getElementById('guiaAlimentosSection').style.display = 'none';
+        document.getElementById('historialSection').style.display = 'block';
+        
+        let menu = document.getElementById('dropdownMenu');
+        if(menu) menu.style.display = 'none';
+        cargarHistorialDOM();
+    }
+
+    function cargarFoto(event) {
+        let reader = new FileReader();
+        reader.onload = function() {
+            fotoCargadaURL = reader.result;
+            document.getElementById('resFotoDisplay').src = fotoCargadaURL;
+        }
+        if(event.target.files[0]) {
+            reader.readAsDataURL(event.target.files[0]);
+        }
+    }
+
+    function ajustarEspeciePlaceholder() {
+        let tipo = document.getElementById('tipoMascota').value;
+        let especieInput = document.getElementById('especie');
+        especieInput.placeholder = (tipo === "Gato") ? "Ej: Siamés / Mestizo" : "Ej: Golden Retriever";
+    }
+
+    async function calcularNutricion() {
+        let nombreMascota = document.getElementById('nombre').value.trim() || "Mascota";
+        let tipoMascota = document.getElementById('tipoMascota').value;
+        let especie = document.getElementById('especie').value.trim() || "Raza General";
+        let etapa = document.getElementById('etapa').value;
+        let edad = parseFloat(document.getElementById('edad').value);
+        let peso = parseFloat(document.getElementById('peso').value);
+        let actividad = document.getElementById('actividad').value;
+        let frecuencia = parseInt(document.getElementById('frecuencia').value);
+
+        if (isNaN(edad) || edad < 0 || isNaN(peso) || peso <= 0) {
+            alert("Por favor, ingresa una edad y peso válidos.");
+            return;
+        }
+
+        let imgFinal = fotoCargadaURL;
+        if(!imgFinal) {
+            imgFinal = (tipoMascota === "Gato") ? IMG_CAT_DEFAULT : IMG_DOG_DEFAULT;
+        }
+
+        let datosPlan = calcularValoresPlan(tipoMascota, etapa, edad, peso, actividad, frecuencia);
+
+        renderizarFichaCard(nombreMascota, tipoMascota, especie, etapa, edad, peso, actividad, frecuencia, imgFinal, datosPlan);
+
+        await guardarEnHistorial({
+            id: Date.now(),
+            mascota: nombreMascota,
+            tipo: tipoMascota,
+            especie: especie,
+            etapa: etapa,
+            edad: edad,
+            peso: peso,
+            actividad: actividad,
+            frecuencia: frecuencia,
+            foto: imgFinal,
+            fecha: new Date().toLocaleDateString('es-PY')
+        });
+    }
+
+    function calcularValoresPlan(tipoMascota, etapa, edad, peso, actividad, frecuencia) {
+        let factor = 0.025;
+        if (actividad === "Alta") factor = 0.035;
+        else if (actividad === "Moderada") factor = 0.030;
+        else if (actividad === "Baja") factor = 0.020;
+
+        if (etapa === "Cachorro") factor += 0.015;
+        else if (etapa === "Senior") factor -= 0.005;
+
+        if (tipoMascota === "Gato") factor += 0.005;
+
+        let porcionTotal = peso * factor * 1000;
+        let pctCarnico = (tipoMascota === "Gato") ? 0.90 : 0.80;
+        let pctVeg = (tipoMascota === "Gato") ? 0.10 : 0.20;
+
+        let proteina = porcionTotal * pctCarnico;
+        let vegetales = porcionTotal * pctVeg;
+        let porToma = porcionTotal / frecuencia;
+
+        let costoKiloAprox = 22000; 
+        let costoDiarioGs = (porcionTotal / 1000) * costoKiloAprox;
+        let costoMensualGs = costoDiarioGs * 30;
+
+        return { porcionTotal, pctCarnico, pctVeg, proteina, vegetales, porToma, costoDiarioGs, costoMensualGs };
+    }
+
+    function renderizarFichaCard(nombre, tipo, especie, etapa, edad, peso, actividad, frecuencia, foto, datos) {
+        document.getElementById('resNombreTitle').innerText = "PLAN PARA " + nombre.toUpperCase();
+        document.getElementById('resSubTitle').innerText = tipo + " • " + etapa;
+        document.getElementById('resEspecie').innerText = especie;
+        document.getElementById('resEdad').innerText = edad.toFixed(1);
+        document.getElementById('resPeso').innerText = peso.toFixed(1);
+        document.getElementById('resActividad').innerText = actividad;
+        document.getElementById('resPorcion').innerText = datos.porcionTotal.toFixed(0);
+        document.getElementById('resPorToma').innerText = "Servir " + datos.porToma.toFixed(0) + "g en cada una de las " + frecuencia + " comidas diarias.";
+        document.getElementById('resProteina').innerText = datos.proteina.toFixed(0);
+        document.getElementById('resVegetales').innerText = datos.vegetales.toFixed(0);
+
+        document.getElementById('barCarnico').style.width = (datos.pctCarnico * 100) + "%";
+        document.getElementById('barCarnico').innerText = "Cárnico " + (datos.pctCarnico * 100) + "%";
+        document.getElementById('barVegetal').style.width = (datos.pctVeg * 100) + "%";
+        document.getElementById('barVegetal').innerText = "Veg " + (datos.pctVeg * 100) + "%";
+
+        document.getElementById('costoDiario').innerText = "Gs. " + Math.round(datos.costoDiarioGs).toLocaleString('es-PY');
+        document.getElementById('costoMensual').innerText = "Gs. " + Math.round(datos.costoMensualGs).toLocaleString('es-PY');
+
+        document.getElementById('resFotoDisplay').src = foto;
+        document.getElementById('resultadoCard').style.display = 'block';
+    }
+
+    async function guardarEnHistorial(registro) {
+        if (!usuarioActual) return;
+
+        if (firebaseActivo) {
+            await db.collection("usuarios").doc(usuarioActual.email).collection("historial").doc(registro.id.toString()).set(registro);
+        } else {
+            let claveHistorial = 'mbarete_historial_' + usuarioActual.email;
+            let historial = JSON.parse(localStorage.getItem(claveHistorial) || '[]');
+            historial.unshift(registro);
+            localStorage.setItem(claveHistorial, JSON.stringify(historial));
+        }
+    }
+
+    async function cargarHistorialDOM() {
+        let lista = document.getElementById('listaHistorial');
+        lista.innerHTML = '';
+
+        if (!usuarioActual) return;
+
+        let historial = [];
+
+        if (firebaseActivo) {
+            let snapshot = await db.collection("usuarios").doc(usuarioActual.email).collection("historial").orderBy("id", "desc").get();
+            snapshot.forEach(doc => historial.push(doc.data()));
+        } else {
+            let claveHistorial = 'mbarete_historial_' + usuarioActual.email;
+            historial = JSON.parse(localStorage.getItem(claveHistorial) || '[]');
+        }
+
+        if (historial.length === 0) {
+            lista.innerHTML = '<p style="text-align:center; font-size:13px; color:#64748b;">No tienes planes calculados aún.</p>';
+            return;
+        }
+
+        historial.forEach(item => {
+            let card = document.createElement('div');
+            card.className = 'history-card';
+            card.onclick = function() { abrirSoloFichaDelHistorial(item); };
+            card.innerHTML = `
+                <img src="${item.foto}" class="history-thumb" alt="${item.mascota}">
+                <div class="history-info">
+                    <span class="history-date">${item.fecha}</span>
+                    <h4>🐾 ${item.mascota} (${item.tipo})</h4>
+                    <div style="font-size: 12px; color: #475569;">${item.especie} | ${item.peso} kg</div>
+                </div>
+            `;
+            lista.appendChild(card);
+        });
+    }
+
+    function abrirSoloFichaDelHistorial(item) {
+        let datosPlan = calcularValoresPlan(item.tipo, item.etapa, item.edad, item.peso, item.actividad, item.frecuencia);
+        renderizarFichaCard(item.mascota, item.tipo, item.especie, item.etapa, item.edad, item.peso, item.actividad, item.frecuencia, item.foto, datosPlan);
+
+        document.getElementById('historialSection').style.display = 'none';
+        document.getElementById('sistema').style.display = 'block';
+        document.getElementById('nutricionForm').style.display = 'none'; 
+        document.getElementById('btnVolverCalcular').style.display = 'block';
+
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    async function limpiarHistorial() {
+        if (!usuarioActual) return;
+        if (confirm("¿Estás seguro de vaciar tu historial?")) {
+            if (firebaseActivo) {
+                let snapshot = await db.collection("usuarios").doc(usuarioActual.email).collection("historial").get();
+                snapshot.forEach(doc => doc.ref.delete());
+            } else {
+                let claveHistorial = 'mbarete_historial_' + usuarioActual.email;
+                localStorage.removeItem(claveHistorial);
+            }
+            cargarHistorialDOM();
+        }
+    }
+
+    function enviarWhatsApp() {
+        let nombre = document.getElementById('resNombreTitle').innerText.replace('PLAN PARA ', '');
+        let porcion = document.getElementById('resPorcion').innerText;
+        let proteina = document.getElementById('resProteina').innerText;
+        let veg = document.getElementById('resVegetales').innerText;
+        
+        let urlWeb = window.location.href;
+
+        let msj = `*MbaretePet - Plan Nutricional Personalizado*%0A` +
+                  `🐾 *Mascota:* ${nombre}%0A` +
+                  `👉 *Porción Diaria:* ${porcion} gramos%0A` +
+                  `🥩 *Cárnico:* ${proteina}g%0A` +
+                  `🥦 *Vegetal:* ${veg}g%0A%0A` +
+                  `🌐 *Ver Plan en la App:*%0A${urlWeb}`;
+        
+        window.open(`https://api.whatsapp.com/send?text=${msj}`, '_blank');
+    }
+
+    function limpiarFormulario() {
+        document.getElementById('nutricionForm').reset();
+        document.getElementById('resultadoCard').style.display = 'none';
+        fotoCargadaURL = null;
+    }
+</script>
+
+</body>
+</html>

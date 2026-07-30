@@ -1,0 +1,22 @@
+{
+  "name": "MbaretePet - Nutrición Mascota",
+  "short_name": "MbaretePet",
+  "description": "Calculadora de nutrición personalizada BARF para mascotas",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#3e6b36",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "logo_mbaretepet.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "logo_mbaretepet.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
